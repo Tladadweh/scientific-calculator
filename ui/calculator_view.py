@@ -377,14 +377,15 @@ class CalculatorView:
                 )
 
     def _insert_text(self, text):
-        if self.just_calculated:
-            operators = (
-                "+", "-", "*", "/", " mod ",
-                "**", "**2", "**3"
-            )
 
-            if text in operators:
-                if self.last_result < 0 and text.startswith("**"):
+        operators = (
+            "+", "-", "*", "/", " mod ", "**"
+        )
+
+        if self.just_calculated:
+
+            if text in operators or text in ("**2", "**3"):
+                if self.last_result < 0:
                     self.expression.set(f"({self.last_result})")
                 else:
                     self.expression.set(str(self.last_result))
@@ -393,6 +394,36 @@ class CalculatorView:
 
             self.expression_entry.icursor(tk.END)
             self.just_calculated = False
+
+        position = self.expression_entry.index(tk.INSERT)
+        expression = self.expression.get()
+        before_cursor = expression[:position]
+
+        if text in operators:
+            for operator in (" mod ", "**", "+", "-", "*", "/"):
+
+                if before_cursor.endswith(operator):
+
+                    # Allow power operator from keyboard
+                    if operator == "*" and text == "*":
+                        break
+
+                    # Preserve unary signs
+                    prefix = before_cursor[:-len(operator)]
+
+                    if operator in ("+", "-") and (
+                            not prefix or prefix.endswith(
+                        ("(", "+", "-", "*", "/", " mod ")
+                    )
+                    ):
+                        break
+
+                    self.expression_entry.delete(
+                        position - len(operator),
+                        position
+                    )
+
+                    break
 
         self.expression_entry.insert(tk.INSERT, text)
         self.expression_entry.focus_set()
