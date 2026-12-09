@@ -1,10 +1,16 @@
 import tkinter as tk
+from decimal import Decimal
+from core.evaluator import ExpressionEvaluator
 
 
 class CalculatorView:
 
     def __init__(self, root):
         self.root = root
+        self.last_result = None
+        self.just_calculated = False
+
+        self.evaluator = ExpressionEvaluator()
 
         self.root.title("Scientific Calculator")
         self.root.geometry("1000x650")
@@ -25,6 +31,9 @@ class CalculatorView:
         self._create_scientific_buttons()
 
         self._create_standard_buttons()
+
+        self._bind_keyboard_events()
+        self.expression_entry.focus_set()
 
     def _create_navigation(self):
         navigation_frame = tk.Frame(
@@ -91,8 +100,16 @@ class CalculatorView:
         )
 
         # Result display
-        result_label = tk.Label(
+        result_frame = tk.Frame(
             display_frame,
+            bg="#29263F",
+            height=90
+        )
+        result_frame.pack(fill="x")
+        result_frame.pack_propagate(False)
+
+        self.result_label = tk.Label(
+            result_frame,
             textvariable=self.result,
             font=("Segoe UI", 36, "bold"),
             bg="#29263F",
@@ -101,8 +118,7 @@ class CalculatorView:
             padx=20,
             pady=10
         )
-
-        result_label.pack(fill="x")
+        self.result_label.pack(fill="both", expand=True)
 
     def _create_keypad(self):
         keypad_frame = tk.Frame(
@@ -215,7 +231,9 @@ class CalculatorView:
                     activebackground=active_bg,
                     activeforeground="white",
                     relief="flat",
-                    cursor="hand2"
+                    cursor="hand2",
+                    command=lambda t=text: self._handle_scientific_button(t)
+
                 )
 
                 button.grid(
@@ -248,7 +266,8 @@ class CalculatorView:
             fg="white",
             relief="flat",
             cursor="hand2",
-            width=7
+            width=7,
+            command=lambda: self._set_angle_mode("degree")
         )
 
         self.degree_button.pack(side="left", padx=(0, 5))
@@ -261,12 +280,19 @@ class CalculatorView:
             fg="white",
             relief="flat",
             cursor="hand2",
-            width=7
+            width=7,
+            command=lambda: self._set_angle_mode("radian")
         )
 
         self.radian_button.pack(side="left")
 
         # Calculator control buttons
+        actions = {
+            "Clear": self._clear,
+            "Delete": self._delete,
+            "Reset": self._reset
+        }
+
         for text in ("Reset", "Delete", "Clear"):
             button = tk.Button(
                 controls_frame,
@@ -278,7 +304,8 @@ class CalculatorView:
                 activeforeground="white",
                 relief="flat",
                 cursor="hand2",
-                width=8
+                width=8,
+                command=actions[text]
             )
 
             button.pack(side="right", padx=4)
@@ -337,7 +364,8 @@ class CalculatorView:
                     activebackground=active_bg,
                     activeforeground="white",
                     relief="flat",
-                    cursor="hand2"
+                    cursor="hand2",
+                    command=lambda t=text: self._handle_standard_button(t)
                 )
 
                 button.grid(
@@ -347,3 +375,171 @@ class CalculatorView:
                     padx=4,
                     pady=4
                 )
+
+    def _insert_text(self, text):
+        if self.just_calculated:
+            operators = (
+                "+", "-", "*", "/", " mod ",
+                "**", "**2", "**3"
+            )
+
+            if text in operators:
+                if self.last_result < 0 and text.startswith("**"):
+                    self.expression.set(f"({self.last_result})")
+                else:
+                    self.expression.set(str(self.last_result))
+            else:
+                self.expression.set("")
+
+            self.expression_entry.icursor(tk.END)
+            self.just_calculated = False
+
+        self.expression_entry.insert(tk.INSERT, text)
+        self.expression_entry.focus_set()
+
+    def _handle_standard_button(self, text):
+
+        operators = {
+            "÷": "/",
+            "×": "*",
+            "−": "-"
+        }
+
+        if text == "=":
+            self._calculate()
+            return
+
+        value = operators.get(text, text)
+
+        self._insert_text(value)
+
+    def _handle_scientific_button(self, text):
+
+        functions = {
+            "π": "pi",
+            "sin": "sin(",
+            "cos": "cos(",
+            "tan": "tan(",
+            "sqrt": "sqrt(",
+            "log": "log(",
+            "ln": "ln(",
+            "x²": "**2",
+            "x³": "**3",
+            "xʸ": "**",
+            "1/x": "reciprocal(",
+            "x!": "factorial(",
+            "%": "percentage(",
+            "mod": " mod ",
+            "±": "-("
+        }
+
+        value = functions.get(text, text)
+
+        self._insert_text(value)
+
+    def _calculate(self):
+        expression = self.expression.get().replace("mod", "%")
+        try:
+            result = self.evaluator.evaluate(expression)
+
+            self.last_result = result
+            self.just_calculated = True
+
+            self.result.set(self._format_result(result))
+            self.result_label.configure(fg="white", font=("Segoe UI", 36, "bold"))
+
+        except (ValueError, ZeroDivisionError) as error:
+            self.last_result = None
+            self.just_calculated = False
+
+            self.result.set(str(error))
+            self.result_label.configure(fg="#F87171", font=("Segoe UI", 18, "bold"))
+
+    def _clear(self):
+        self.expression.set("")
+        self.just_calculated = self.last_result is not None
+        self.expression_entry.focus_set()
+
+    def _delete(self):
+        position = self.expression_entry.index(tk.INSERT)
+
+        if position > 0:
+            self.just_calculated = False
+            self.expression_entry.delete(position - 1)
+
+        self.expression_entry.focus_set()
+
+    def _reset(self):
+        self.last_result = None
+        self._clear()
+        self.result.set("0")
+        self.result_label.configure(fg="white", font=("Segoe UI", 36, "bold"))
+
+    def _set_angle_mode(self, mode):
+        self.evaluator.set_angle_mode(mode)
+
+        if mode == "degree":
+            self.degree_button.configure(bg="#4F46E5")
+            self.radian_button.configure(bg="#292E38")
+
+        else:
+            self.degree_button.configure(bg="#292E38")
+            self.radian_button.configure(bg="#4F46E5")
+
+        self.expression_entry.focus_set()
+
+    def _filter_keyboard_input(self, event):
+
+        allowed_keys = (
+            "BackSpace", "Delete", "Left", "Right",
+            "Tab", "Return", "KP_Enter", "Escape"
+        )
+
+        allowed_chars = "0123456789+-*/%.()"
+
+        if event.keysym in allowed_keys:
+            if event.keysym in ("BackSpace", "Delete"):
+                self.just_calculated = False
+
+            return
+
+        if event.char == "%":
+            self._handle_scientific_button("%")
+            return "break"
+
+        if event.char and event.char in allowed_chars:
+            self._insert_text(event.char)
+            return "break"
+
+        return "break"
+
+    def _bind_keyboard_events(self):
+
+        self.expression_entry.bind(
+            "<KeyPress>",
+            self._filter_keyboard_input
+        )
+
+        self.root.bind(
+            "<Return>",
+            lambda event: self._calculate()
+        )
+
+        self.root.bind(
+            "<KP_Enter>",
+            lambda event: self._calculate()
+        )
+
+        self.root.bind(
+            "<Escape>",
+            lambda event: self._clear()
+        )
+
+    def _format_result(self, result):
+        if isinstance(result, float):
+            return format(result, ".12g")
+
+        if isinstance(result, int) and len(str(abs(result))) > 12:
+            return format(Decimal(result), ".11e")
+
+        return str(result)
