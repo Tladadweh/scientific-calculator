@@ -22,6 +22,8 @@ class ScientificCalculator(BasicCalculator):
         return math.sqrt(a)
 
     def power(self, a, b):
+        if abs(b) > 1000:
+            raise ValueError("Exponent is too large")
         return a ** b
 
     def cube(self, a):
@@ -67,4 +69,7 @@ class ScientificCalculator(BasicCalculator):
     def factorial(self, a):
         if a < 0 or a % 1 != 0:
             raise ValueError("factorial requires a non-negative integer")
+        if a > 1000:
+            raise ValueError("Factorial input is too large")
+
         return math.factorial(int(a))
