@@ -5,17 +5,14 @@ from core.evaluator import ExpressionEvaluator
 
 class CalculatorView:
 
-    def __init__(self, root):
+    def __init__(self, root, show_graph):
         self.root = root
+        self.show_graph = show_graph
+
         self.last_result = None
         self.just_calculated = False
 
         self.evaluator = ExpressionEvaluator()
-
-        self.root.title("Scientific Calculator")
-        self.root.geometry("1000x650")
-        self.root.minsize(800, 550)
-        self.root.configure(bg="#12151C")
 
         self._create_navigation()
 
@@ -36,38 +33,44 @@ class CalculatorView:
         self.expression_entry.focus_set()
 
     def _create_navigation(self):
-        navigation_frame = tk.Frame(
+        nav_frame = tk.Frame(
             self.root,
-            bg="#1C212B"
+            bg="#12151C"
         )
+        nav_frame.pack(fill="x", padx=20, pady=15)
 
-        navigation_frame.pack(fill="x", padx=20, pady=15)
-
-        self.calculator_button = tk.Button(
-            navigation_frame,
+        self.calculator_tab = tk.Button(
+            nav_frame,
             text="Calculator",
-            bg="#4F46E5",
-            fg="white",
             font=("Segoe UI", 12, "bold"),
-            relief="flat",
-            cursor="hand2",
-            width=15
-        )
-
-        self.calculator_button.pack(side="left", padx=5, pady=5)
-
-        self.graph_button = tk.Button(
-            navigation_frame,
-            text="Graph",
-            bg="#292E38",
+            bg="#5B4CF0",
             fg="white",
-            font=("Segoe UI", 12),
+            activebackground="#5B4CF0",
+            activeforeground="white",
             relief="flat",
-            cursor="hand2",
-            width=15
+            bd=0,
+            padx=30,
+            pady=10,
+            cursor="hand2"
         )
+        self.calculator_tab.pack(side="left", padx=(0, 8))
 
-        self.graph_button.pack(side="left", padx=5, pady=5)
+        self.graph_tab = tk.Button(
+            nav_frame,
+            text="Graph",
+            font=("Segoe UI", 12),
+            bg="#2A3140",
+            fg="white",
+            activebackground="#3A4255",
+            activeforeground="white",
+            relief="flat",
+            bd=0,
+            padx=30,
+            pady=10,
+            cursor="hand2",
+            command=self.show_graph
+        )
+        self.graph_tab.pack(side="left")
 
     def _create_display(self):
 
@@ -551,20 +554,11 @@ class CalculatorView:
             self._filter_keyboard_input
         )
 
-        self.root.bind(
-            "<Return>",
-            lambda event: self._calculate()
-        )
+        self.expression_entry.bind("<Return>",lambda event: self._calculate())
 
-        self.root.bind(
-            "<KP_Enter>",
-            lambda event: self._calculate()
-        )
+        self.expression_entry.bind("<KP_Enter>",lambda event: self._calculate())
 
-        self.root.bind(
-            "<Escape>",
-            lambda event: self._clear()
-        )
+        self.expression_entry.bind("<Escape>",lambda event: self._clear())
 
     def _format_result(self, result):
         if isinstance(result, float):

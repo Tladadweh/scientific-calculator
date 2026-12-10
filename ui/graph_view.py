@@ -8,8 +8,9 @@ from core.graph_calculator import GraphCalculator
 
 class GraphView:
 
-    def __init__(self, root):
+    def __init__(self, root, show_calculator):
         self.root = root
+        self.show_calculator = show_calculator
         self.graph_calculator = GraphCalculator()
         self.plotted_functions = []
         self.colors = [
@@ -19,11 +20,6 @@ class GraphView:
             "#F472B6",
             "#38BDF8"
         ]
-
-        self.root.title("Scientific Calculator")
-        self.root.geometry("1000x650")
-        self.root.minsize(800, 550)
-        self.root.configure(bg="#12151C")
 
         self._create_navigation()
         self._create_layout()
@@ -38,39 +34,50 @@ class GraphView:
         self.min_range = 1
         self.graph_points = 2000
 
+        self.functions_listbox.bind(
+            "<Escape>",
+            lambda event: self.functions_listbox.selection_clear(0, tk.END)
+        )
+
     def _create_navigation(self):
-        navigation_frame = tk.Frame(
+        nav_frame = tk.Frame(
             self.root,
             bg="#12151C"
         )
+        nav_frame.pack(fill="x", padx=20, pady=15)
 
-        navigation_frame.pack(
-            fill="x",
-            padx=20,
-            pady=15
-        )
-
-        tk.Button(
-            navigation_frame,
+        self.calculator_tab = tk.Button(
+            nav_frame,
             text="Calculator",
             font=("Segoe UI", 12),
-            bg="#292E38",
+            bg="#2A3140",
             fg="white",
+            activebackground="#3A4255",
+            activeforeground="white",
             relief="flat",
-            width=12,
-            cursor="hand2"
-        ).pack(side="left", padx=(0, 5))
+            bd=0,
+            padx=30,
+            pady=10,
+            cursor="hand2",
+            command=self.show_calculator
+        )
+        self.calculator_tab.pack(side="left", padx=(0, 8))
 
-        tk.Button(
-            navigation_frame,
+        self.graph_tab = tk.Button(
+            nav_frame,
             text="Graph",
-            font=("Segoe UI", 12),
-            bg="#4F46E5",
+            font=("Segoe UI", 12, "bold"),
+            bg="#5B4CF0",
             fg="white",
+            activebackground="#5B4CF0",
+            activeforeground="white",
             relief="flat",
-            width=12,
+            bd=0,
+            padx=30,
+            pady=10,
             cursor="hand2"
-        ).pack(side="left")
+        )
+        self.graph_tab.pack(side="left")
 
     def _create_layout(self):
         content_frame = tk.Frame(
@@ -156,6 +163,16 @@ class GraphView:
         self.function_entry.bind(
             "<FocusOut>",
             self._show_placeholder
+        )
+
+        self.function_entry.bind(
+            "<Return>",
+            lambda event: self._plot_function()
+        )
+
+        self.function_entry.bind(
+            "<KP_Enter>",
+            lambda event: self._plot_function()
         )
 
         tk.Button(
