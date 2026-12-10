@@ -24,13 +24,16 @@ class ExpressionEvaluator:
             "percentage": self.calculator.percentage
         }
 
+        self.x = None
+
     # Change angle mode
     def set_angle_mode(self, mode):
         self.calculator.set_angle_mode(mode)
 
     # Validate and parse the expression
-    def evaluate(self, expression):
+    def evaluate(self, expression, x=None):
         expression = expression.strip()
+        self.x = x
 
         if not expression:
             raise ValueError("Expression cannot be empty")
@@ -139,6 +142,9 @@ class ExpressionEvaluator:
 
             elif node.id == "e":
                 return self.calculator.e()
+
+            elif node.id == "x" and self.x is not None:
+                return self.x
 
             raise ValueError("Unsupported constant")
 
